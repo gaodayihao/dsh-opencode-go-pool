@@ -11,7 +11,7 @@ const testDir = dirname(fileURLToPath(import.meta.url))
 const repoDir = dirname(testDir)
 const pluginEntry = pathToFileURL(join(repoDir, 'index.js')).href
 
-test('plugin entry imports against the installed DSH 0.2.1 surface', () => {
+test('plugin entry imports against the installed DSH 0.3 surface', () => {
   const result = spawnSync(process.execPath, [
     '--no-warnings',
     '--input-type=module',
@@ -20,7 +20,7 @@ test('plugin entry imports against the installed DSH 0.2.1 surface', () => {
   assert.equal(result.status, 0, result.stderr)
 })
 
-test('adapts the DSH 0.2.1 SettingsForms seam as an update/replace scope', async () => {
+test('adapts the DSH 0.3 SettingsForms seam as an update/replace scope', async () => {
   const writes = []
   const listeners = []
   const ctx = {

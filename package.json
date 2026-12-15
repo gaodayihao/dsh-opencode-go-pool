@@ -1,6 +1,6 @@
 {
   "name": "dsh-opencode-go-pool",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "DeepSeek Harness plugin: multi-key pool with automatic quota failover and a usage dashboard for the OpenCode Go plan",
   "license": "MIT",
   "keywords": [
@@ -18,7 +18,7 @@
   "main": "./index.js",
   "engines": {
     "node": ">=20",
-    "dsh": ">=0.2.0-rc.2"
+    "dsh": ">=0.3.0-rc.2"
   },
   "files": [
     "index.js",
@@ -60,21 +60,30 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-app-boot": ">=0.2.0-rc.2",
-    "@deepseek-ai/dsh-typert-loader": ">=0.2.0-rc.2",
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0"
+    "@deepseek-ai/cordis": "4.2.0",
+    "@deepseek-ai/dsh-app-boot": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-credentials": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-home-paths": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-settings": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-typert-loader": "0.3.0-rc.2",
+    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.2",
+    "@deepseek-ai/schemastery": "3.20.0",
+    "@earendil-works/pi-ai": "1.9.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "peerDependencies": {
-    "react": "^18.0.0",
+    "react": "^18.0.0 || ^19.0.0",
     "@deepseek-ai/cordis": ">=4.0.4",
     "@deepseek-ai/schemastery": ">=3.18.4",
-    "@deepseek-ai/dsh-typert-protocol": ">=0.2.0-rc.2",
-    "@deepseek-ai/dsh-credentials": ">=0.2.0-rc.2",
-    "@deepseek-ai/dsh-settings": ">=0.2.0-rc.2",
-    "@deepseek-ai/dsh-llm": ">=0.2.0-rc.2",
-    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.0-rc.2",
-    "@deepseek-ai/dsh-home-paths": ">=0.2.0-rc.2",
-    "@earendil-works/pi-ai": "^0.87.1"
+    "@deepseek-ai/dsh-typert-protocol": ">=0.3.0-rc.2",
+    "@deepseek-ai/dsh-credentials": ">=0.3.0-rc.2",
+    "@deepseek-ai/dsh-settings": ">=0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.2",
+    "@deepseek-ai/dsh-llm-pi-ai": ">=0.3.0-rc.2",
+    "@deepseek-ai/dsh-home-paths": ">=0.3.0-rc.2",
+    "@earendil-works/pi-ai": "^1.9.0"
   }
 }

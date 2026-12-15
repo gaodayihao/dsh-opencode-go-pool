@@ -1055,7 +1055,7 @@ test('the stylesheet is installed once and keys its own tag', async (t) => {
 // ------------------------------------------------------- composer usage chip
 
 /** The projection a session reports while `provider` is its selected one. */
-const selected = provider => () => ({ next: { provider, model: 'deepseek-v4-flash' } })
+const selected = provider => () => ({ next: { provider, model: 'deepseek-v4.1-flash' } })
 
 /** The session snapshot selector the slot also delivers, idle by default. */
 const idleSession = selector => selector({ running: false })

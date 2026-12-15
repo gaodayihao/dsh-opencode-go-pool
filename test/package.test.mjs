@@ -96,7 +96,7 @@ test('the DSH compatibility gate is one open-ended range the host accepts', asyn
   // Pinning that requirement to the release the plugin was built against is how
   // DSH 0.2.1-rc.2 rejected v0.3.6; one open-ended range is the fix.
   assert.equal(typeof pkg.engines?.dsh, 'string', 'package.json declares engines.dsh')
-  assert.match(pkg.engines.dsh, />=0\.2\.0/, 'engines.dsh sets the minimum supported runtime')
+  assert.match(pkg.engines.dsh, />=0\.3\.0-rc\.2/, 'engines.dsh sets the minimum supported runtime')
   assert.ok(!pkg.engines.dsh.includes('<'), 'engines.dsh has no upper bound, so a DSH upgrade is not refused')
 
   let evaluatePluginCompatibility
@@ -109,7 +109,7 @@ test('the DSH compatibility gate is one open-ended range the host accepts', asyn
   // The real gate, evaluated the way the host does (prereleases participate in
   // ranges). 0.2.1-rc.2 is the runtime that failed; later releases must pass too,
   // or the next DSH upgrade disables the plugin again.
-  for (const runtime of ['0.2.0-rc.2', '0.2.1-alpha.1', '0.2.1-rc.2', '0.2.1', '0.3.0-alpha.1', '0.3.0', '1.0.0']) {
+  for (const runtime of ['0.3.0-rc.2', '0.3.0', '0.3.1-rc.1', '0.4.0-rc.1', '1.0.0']) {
     const issue = evaluatePluginCompatibility(pkg, {}, runtime)
     assert.equal(issue, undefined,
       `DSH ${runtime} accepts the manifest${issue ? `: ${JSON.stringify(issue.requirements)}` : ''}`)

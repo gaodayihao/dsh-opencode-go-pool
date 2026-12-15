@@ -32,11 +32,10 @@ import { join } from 'node:path'
 
 import z from '@deepseek-ai/schemastery'
 import { TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
-import { credentialRef, isCredentialRefName } from '@deepseek-ai/dsh-credentials'
+import { credentialRef, isCredentialRefName, normalizeApiKey } from '@deepseek-ai/dsh-credentials'
 
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
 import {
-  assertUsableApiKey,
   EMPTY_RESPONSE_CODE,
   INVALID_CREDENTIAL_CODE,
   LlmAdapter,
@@ -101,8 +100,36 @@ const MAX_EDITABLE_TIMEOUT_MS = 3600000
 // hand-built catalog profile below has to carry them too (same values as
 // llm-pi-ai's own resolved defaults).
 const DEFAULT_MAX_REQUEST_IMAGE_BYTES = 20 * 1024 * 1024
+const DEFAULT_MAX_REQUEST_IMAGES = 50
+const DEFAULT_IMAGE_OFFLOAD_COUNT_QUANTUM = 10
+const DEFAULT_REQUEST_IMAGE_BUDGET_COUNT = 20
 const DEFAULT_REQUEST_IMAGE_PIXEL_BUDGET = 2048 * 2048
 const DEFAULT_REQUEST_IMAGE_MAX_BYTES = 1024 * 1024
+
+/**
+ * Validate a resolved API key, using the DSH 0.2.2-rc.3+ credentials seam.
+ *
+ * DSH 0.3 removed `assertUsableApiKey` (and `normalizeApiKey`) from
+ * `@deepseek-ai/dsh-llm`; `@deepseek-ai/dsh-credentials` now owns the
+ * normalization and rejection reasons, and every consumer words its own
+ * diagnostic. Keep the old message/code contract here so callers and tests see
+ * the same `INVALID_CREDENTIAL` failure.
+ *
+ * @param raw - the key exactly as resolved, stored, or typed.
+ * @param pkg - diagnostic plugin label (e.g. `opencode-go-pool`).
+ * @param ref - credential reference the key came from, for the message.
+ * @returns the trimmed, header-safe key.
+ */
+function assertUsableApiKey(raw, pkg, ref) {
+  const checked = normalizeApiKey(raw)
+  if (checked.ok) return checked.value
+  throw new LlmError(
+    checked.reason === 'empty'
+      ? `${pkg}: the API key resolved from ${ref} is blank; set ${ref} to the raw key (the web Models page writes it) or export it in the launching environment`
+      : `${pkg}: the API key resolved from ${ref} contains characters no HTTP header can carry; set ${ref} to the raw key alone (the web Models page writes it)`,
+    INVALID_CREDENTIAL_CODE,
+  )
+}
 
 // The default bounded transient-retry code set, plus quota for pool rotation.
 // TRANSPORT is deliberately ABSENT: a connection that cannot be established is
@@ -464,7 +491,16 @@ export function buildProfile(route, dynamicDescriptors, tuning = {}) {
     timeoutMs: tuning.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
     streamIdleTimeoutMs: tuning.streamIdleTimeoutMs ?? DEFAULT_STREAM_IDLE_TIMEOUT_MS,
     maxRequestImageBytes: DEFAULT_MAX_REQUEST_IMAGE_BYTES,
+    // DSH 0.3 resolves the request image policy from these fields; an absent
+    // requestImageBudgetCount becomes NaN inside the adapter's image budget.
+    maxRequestImages: DEFAULT_MAX_REQUEST_IMAGES,
+    imageOffloadCountQuantum: DEFAULT_IMAGE_OFFLOAD_COUNT_QUANTUM,
+    requestImageBudgetCount: DEFAULT_REQUEST_IMAGE_BUDGET_COUNT,
     requestImagePixelBudget: DEFAULT_REQUEST_IMAGE_PIXEL_BUDGET,
+    // DSH 0.3 renamed the resolved hard per-image cap to `maxImageBytes`
+    // (`requestImageMaxBytes` was the profile-config field name). Keep the old
+    // field for 0.2.x compatibility; 0.3 reads `maxImageBytes`.
+    maxImageBytes: DEFAULT_REQUEST_IMAGE_MAX_BYTES,
     requestImageMaxBytes: DEFAULT_REQUEST_IMAGE_MAX_BYTES,
     retryPolicy: resolveRetryPolicy(undefined, 'opencode-go-pool.catalog.retryPolicy'),
     piProvider: provider,

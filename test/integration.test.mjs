@@ -105,7 +105,7 @@ test('registers into the real llm registry with the pool retry policy and the pi
   assert.ok(policy.retryableCodes.includes('QUOTA'), 'quota joins the retryable codes')
 
   const models = await llm.listModels('opencode-go')
-  assert.ok(models.map(m => m.id).includes('deepseek-v4-flash'))
+  assert.ok(models.map(m => m.id).includes('deepseek-v4.1-flash'))
   await root.fiber.dispose()
 })
 
@@ -120,7 +120,7 @@ test('LlmRuntime.stream dispatches through the pool adapter and silent failover'
 
   const message = createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'hi' }] })
   const chunks = []
-  for await (const chunk of llm.stream({ provider: 'opencode-go', model: 'deepseek-v4-flash', messages: [message] })) {
+  for await (const chunk of llm.stream({ provider: 'opencode-go', model: 'deepseek-v4.1-flash', messages: [message] })) {
     chunks.push(chunk)
   }
 
@@ -243,6 +243,12 @@ test('putKeySecret stores the literal through the credentials seam, never into s
 
   await assert.rejects(() => plugin.putKeySecret('nope', 'x'), /unknown key/)
   await assert.rejects(() => plugin.putKeySecret('acc-a', '   '), /non-empty secret/)
+  await assert.rejects(
+    () => plugin.putKeySecret('acc-a', 'sk-opencode test'),
+    err => err && err.code === 'INVALID_CREDENTIAL',
+    'an illegal header character is refused through the credentials normalization',
+  )
+  assert.equal(written.length, 1, 'a refused secret never reaches the credentials store')
   await root.fiber.dispose()
 })
 
@@ -293,7 +299,7 @@ test('model selection filters the catalog and gates disabled models through the 
   assert.deepEqual(models.map(m => m.id), ['deepseek-v4-pro'], 'model dropdown sees only the selected model')
 
   await assert.rejects(
-    () => plugin.poolAdapter.resolveModel('opencode-go', 'glm-5.2'),
+    () => plugin.poolAdapter.resolveModel('opencode-go', 'glm-5.3'),
     err => err && err.code === 'UNKNOWN_MODEL',
     'a disabled model is refused with UNKNOWN_MODEL',
   )
@@ -301,7 +307,7 @@ test('model selection filters the catalog and gates disabled models through the 
   // Back to 'all' restores the complete catalog.
   await plugin.putConfig({ modelMode: 'all' })
   const allAgain = await llm.listModels('opencode-go')
-  assert.ok(allAgain.map(m => m.id).includes('glm-5.2'), 'all-mode restores the full catalog')
+  assert.ok(allAgain.map(m => m.id).includes('glm-5.3'), 'all-mode restores the full catalog')
 
   // Validation: an empty custom selection and a bogus mode are refused.
   await assert.rejects(() => plugin.putConfig({ modelMode: 'custom', models: [] }), /at least one model/)

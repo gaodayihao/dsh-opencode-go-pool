@@ -77,14 +77,14 @@ test('plugin registers the opencode-go route and serves the pi-ai catalog', asyn
   const models = await llms.adapter.listModels('opencode-go')
   assert.ok(Array.isArray(models) && models.length > 0, 'catalog lists models')
   const ids = models.map(m => m.id)
-  assert.ok(ids.includes('deepseek-v4-flash'), 'catalog keeps opencode-go models')
+  assert.ok(ids.includes('deepseek-v4.1-flash'), 'catalog keeps opencode-go models')
 
   // Dry pool: no keys configured → the stream yields one terminal quota error
   // instead of making any provider request.
   const chunks = []
   for await (const chunk of llms.adapter.stream({
     provider: 'opencode-go',
-    model: 'deepseek-v4-flash',
+    model: 'deepseek-v4.1-flash',
     messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
   })) {
     chunks.push(chunk)
@@ -131,7 +131,7 @@ test('a key without a resolvable credential fails the stream loud (MISSING_CREDE
   })
   const stream = llms.adapter.stream({
     provider: 'opencode-go',
-    model: 'deepseek-v4-flash',
+    model: 'deepseek-v4.1-flash',
     messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
   })
   await assert.rejects(async () => {
@@ -179,8 +179,8 @@ test('putKeys applies live through the 0.2.1 forms seam without remounting', asy
   assert.equal(constructions, 1, 'the volatile write did not remount the plugin')
 
   // The model selection takes the same live path.
-  await plugin.putConfig({ modelMode: 'custom', models: ['deepseek-v4-flash'] })
-  assert.deepEqual([...plugin.modelSelection()], ['deepseek-v4-flash'])
+  await plugin.putConfig({ modelMode: 'custom', models: ['deepseek-v4.1-flash'] })
+  assert.deepEqual([...plugin.modelSelection()], ['deepseek-v4.1-flash'])
   assert.equal(settings.writes[1].ns, 'opencode-go-pool')
 
   // Validation still refuses a bad write before it reaches the seam.
@@ -360,7 +360,7 @@ const TWO_KEYS = [
 ]
 const REQUEST = {
   provider: 'opencode-go',
-  model: 'deepseek-v4-flash',
+  model: 'deepseek-v4.1-flash',
   messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
 }
 

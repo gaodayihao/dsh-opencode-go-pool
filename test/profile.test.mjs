@@ -57,7 +57,15 @@ test('the hand-built profile carries every adapter-owned field', async (t) => {
   assert.equal(profile.modelErrors.size, 0, 'the catalog route declares no per-model failures')
   assert.ok(profile.configuredMaxTokens instanceof Map)
   assert.ok(Number.isSafeInteger(profile.streamIdleTimeoutMs) && profile.streamIdleTimeoutMs > 0)
-  for (const field of ['maxRequestImageBytes', 'requestImagePixelBudget', 'requestImageMaxBytes']) {
+  for (const field of [
+    'maxRequestImageBytes',
+    'maxRequestImages',
+    'imageOffloadCountQuantum',
+    'requestImageBudgetCount',
+    'requestImagePixelBudget',
+    'maxImageBytes',
+    'requestImageMaxBytes',
+  ]) {
     assert.ok(Number.isSafeInteger(profile[field]) && profile[field] > 0, `${field} is a positive integer`)
   }
   assert.deepEqual(profile.retryPolicy, resolveRetryPolicy(undefined, 'opencode-go-pool.catalog.retryPolicy'))
@@ -102,7 +110,7 @@ test('the installed PiAiAdapter resolves a model from the hand-built profile', a
   })))
   const adapter = new PiAiAdapter({
     profiles: () => new Map([[route, profile]]),
-    resolveApiKey: async () => { throw new Error('the catalog adapter never resolves keys') },
+    resolveApiKey: async () => 'catalog-standin',
     auth: createPiAiAuth({ get: () => undefined }),
     resolveAttachments: () => undefined,
   })
@@ -254,7 +262,7 @@ test("the profile reserves each served model's own completion budget", async (t)
 
   assert.ok(budgets instanceof Map, 'still the Map llm-pi-ai reads')
   assert.equal(budgets.get('deepseek-v4.1-flash'), 384000, 'the model this regression is about reserves 384000')
-  assert.equal(budgets.get('glm-5.1'), 32768, 'a model with a small cap reports its own number')
+  assert.equal(budgets.get('qwen3.7-plus'), 65536, 'a model with a small cap reports its own number')
   assert.equal(budgets.get('no-such-model'), undefined, 'an unserved id declares nothing')
   assert.equal(budgets.has('deepseek-v4.1-flash'), true)
   assert.equal(budgets.has('no-such-model'), false)
@@ -327,8 +335,8 @@ test('the installed PiAiAdapter publishes the reserved budget as defaultMaxToken
   assert.equal(flash.defaultMaxTokens, 384000, 'llm-pi-ai reports the number compaction must reserve')
   assert.equal(flash.context.contextWindow, 1000000)
 
-  const glm = await resolve('glm-5.1')
-  assert.equal(glm.defaultMaxTokens, 32768, 'the cap is per model, not one route-wide constant')
-  assert.equal(glm.context.contextWindow, 202752)
+  const small = await resolve('qwen3.7-plus')
+  assert.equal(small.defaultMaxTokens, 65536, 'the cap is per model, not one route-wide constant')
+  assert.equal(small.context.contextWindow, 1000000)
 })
 

@@ -45,7 +45,7 @@ async function bootSettings(Context, Settings, Config) {
   const edits = []
   const entry = {
     options: { id: NS, name: 'dsh-opencode-go-pool', config: raw },
-    fiber: { uid: 42, state: ACTIVE, runtime: { Config }, config: live, ctx: new Context() },
+    fiber: { uid: 42, state: ACTIVE, runtime: { Config }, config: live, effectiveConfig: live, ctx: new Context() },
   }
   const root = new Context()
   root.provide('loader', { await: async () => {} })
@@ -66,7 +66,7 @@ async function bootSettings(Context, Settings, Config) {
   return { root, settings: root.get('settings'), edits, raw, entry, live }
 }
 
-test('the plugin Config is a valid 0.2.1 settings form of exactly the editable fields', async (t) => {
+test('the plugin Config is a valid 0.3.0-rc.2 settings form of exactly the editable fields', async (t) => {
   const harness = await loadSettings(t)
   if (harness === null) return
   const { Context, Settings, Config } = harness
@@ -162,7 +162,7 @@ test('the plugin scope adapter drives the real service end to end', async (t) =>
   assert.equal(edits.length, 1)
   assert.deepEqual(edits[0].keys, [{ id: 'acc-b', label: '备用', apiKeyEnv: 'OPENCODE_GO_KEY_B' }])
 
-  await scope.replace({ keys: [], preemptAtPercent: 60, switchAfterConsecutiveFailures: 2, modelMode: 'custom', models: ['deepseek-v4-flash'] })
+  await scope.replace({ keys: [], preemptAtPercent: 60, switchAfterConsecutiveFailures: 2, modelMode: 'custom', models: ['deepseek-v4.1-flash'] })
   assert.equal(edits.length, 2)
   assert.equal(edits[1].preemptAtPercent, 60)
   await root.fiber.dispose()

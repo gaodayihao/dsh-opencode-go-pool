@@ -4,7 +4,7 @@ DeepSeek Harness（DSH）插件：**OpenCode Go 套餐的多 Key 池** —— �
 
 - 每个 OpenCode Go 账号有独立的 5 小时滚动 + 每周 + 每月额度。DSH 官方供应商（`dsh-llm-pi-ai` 的 `opencode-go` 路由）每个供应商只能填一个 Key，额度耗尽后必须手动更换——本插件接管该路由，用 Key 池 + 自动故障切换解决。
 - 余额数据来自 OpenCode 官方用量接口（与官网同源，见下文）。
-- **运行环境**：DSH `≥ 0.2.0-rc.2`。清单用 `engines.dsh: ">=0.2.0-rc.2"` 声明兼容下限、不锁上限，`@deepseek-ai/dsh-*` 的 peer 范围同步开区间——DSH 之后升级到新的 rc/alpha 或 0.3+ 时不会再被判定不兼容（0.1.x 的设置 seam 仅保留为代码内回退，不在支持声明内；新特性以 0.2.x 的 volatile 配置为准）。
+- **运行环境**：DSH `≥ 0.3.0-rc.2`。清单用 `engines.dsh: ">=0.3.0-rc.2"` 声明兼容下限、不锁上限，`@deepseek-ai/dsh-*` 的 peer 范围同步到 `>=0.3.0-rc.2`，`@earendil-works/pi-ai` 为 `^1.9.0`。0.3 起 `assertUsableApiKey` 已从 `@deepseek-ai/dsh-llm` 移除，密钥校验改用 `@deepseek-ai/dsh-credentials` 的 `normalizeApiKey`；0.1.x 的设置 seam 仅保留为代码内回退，不在支持声明内。
 
 ## 功能
 
@@ -171,7 +171,7 @@ Authorization: Bearer <OpenCode Go API Key>
 
 - Host 半：`index.js`（插件 + 池适配器 + 接管）、`pool.js`（状态机）、`usage.js`（用量网关）、`models.js`（模型目录拉取）、`transport.js`（网络失败重试预算）、`session.js`（会话头补齐）、`typert.host.js`（RPC 清单）
 - 浏览器半：`client.js`（lazy-CJS bundle，`window.__ModuleLoader__.load` 格式）
-- 测试：`node --test test/*.test.mjs`（140 项，依赖装齐后 0 跳过）：状态机 17（`pool`）、用量网关 7（`usage`）、模型目录 8（`models`）、网络重试预算 6（`transport`）、cordis 烟测 27（`smoke`：路由接管、静默切换、0.2.1 forms seam、0.1.x register/configEditor 旧 seam、status/usage 拆分、断流分类、高级设置、真实 profile 配置启动、strict wire 契约）、真实服务集成 9（`integration`）、真实 SettingsForms 3（`settings-forms`）、适配器画像与 auth 6（`profile`：含思考控制规整 2 项）、会话头 8（`session`：跟踪器与拷贝语义、无会话请求的稳定补齐、冻结请求不被就地改写、以及注入假 fetch 跑真实 SDK 断言 `x-opencode-session` 真的上了线）、包清单 3（`package`）、导入与 Typert 清单 6 + 1（`current-dsh-import` / `typert-manifest`；前者的「真实子进程导入」一项需要能 `spawn` 的环境）、客户端 bundle 执行与渲染 39（`client`：四个槽位注册、模块分组的四条小标题与三条分隔线、「⋯」位置与顺序、收起态瘦身、侧边栏卡片门控、额度面板与标题行的对齐、store 两段式加载与轮询生命周期、输入框胶囊的开关门控 / 路由门控 / 跟当前账户 / 严重度配色 / 弹层与空态）。缺少 harness 依赖时相关测试优雅跳过。
+- 测试：`node --test test/*.test.mjs`（145 项，依赖装齐后 0 跳过）：状态机 17（`pool`）、用量网关 7（`usage`）、模型目录 8（`models`）、网络重试预算 6（`transport`）、cordis 烟测 27（`smoke`：路由接管、静默切换、0.2.1 forms seam、0.1.x register/configEditor 旧 seam、status/usage 拆分、断流分类、高级设置、真实 profile 配置启动、strict wire 契约）、真实服务集成 9（`integration`）、真实 SettingsForms 3（`settings-forms`）、适配器画像与 auth 6（`profile`：含思考控制规整 2 项）、会话头 8（`session`：跟踪器与拷贝语义、无会话请求的稳定补齐、冻结请求不被就地改写、以及注入假 fetch 跑真实 SDK 断言 `x-opencode-session` 真的上了线）、包清单 3（`package`）、导入与 Typert 清单 6 + 1（`current-dsh-import` / `typert-manifest`；前者的「真实子进程导入」一项需要能 `spawn` 的环境）、客户端 bundle 执行与渲染 39（`client`：四个槽位注册、模块分组的四条小标题与三条分隔线、「⋯」位置与顺序、收起态瘦身、侧边栏卡片门控、额度面板与标题行的对齐、store 两段式加载与轮询生命周期、输入框胶囊的开关门控 / 路由门控 / 跟当前账户 / 严重度配色 / 弹层与空态）。缺少 harness 依赖时相关测试优雅跳过。
 
 ```sh
 node --test test/*.test.mjs
@@ -189,6 +189,13 @@ MIT
 
 ## 验证记录
 
+**2026-12-15 适配 DSH 0.3.0-rc.2，修复插件导入失败导致完全未生效**：`node --test --test-isolation=none test/*.test.mjs`（进程内运行，依赖固定为 DSH `0.3.0-rc.2` / pi-ai `1.9.0` / React `19.3.1`）→ 145 项，145 通过、0 跳过。
+
+- **症状**：更新 DSH 到 `0.3.0-rc.2` 后，`dsh-opencode-go-pool@0.3.8`（GitHub 安装）安装成功、bundle 与插件行均为 enabled，但 `list_plugins` 中 `include:opencode-go-pool` 的 `fiberPhase` 为 `null`，路由接管、Key 池与设置页 RPC 全部没有启动。
+- **根因**：DSH 在 `v0.2.2-rc.3` 的 `deepseek-request-auth` 升级项中把 `assertUsableApiKey` / `normalizeApiKey` 从 `@deepseek-ai/dsh-llm` 移除，改由 `@deepseek-ai/dsh-credentials` 导出 `normalizeApiKey`。插件入口仍从 `@deepseek-ai/dsh-llm` 具名导入 `assertUsableApiKey`，在 0.3.0-rc.2 的 ESM 实例化阶段直接抛 `SyntaxError: The requested module '@deepseek-ai/dsh-llm' does not provide an export named 'assertUsableApiKey'`；安装阶段的 manifest 兼容检查不导入模块，所以没有报错。
+- **修法**：从 `@deepseek-ai/dsh-credentials` 导入 `normalizeApiKey`，在插件内实现等价于旧 `assertUsableApiKey` 的校验/诊断（保留 `INVALID_CREDENTIAL` 错误码与原文案）。同时补上 0.3 `ResolvedPiAiProviderProfile` 新增的 `maxRequestImages`（50）、`imageOffloadCountQuantum`（10）、`requestImageBudgetCount`（20）与重命名后的 `maxImageBytes`（保留旧 `requestImageMaxBytes` 兼容 0.2.x 适配器字段）；缺少 `requestImageBudgetCount` 会让 0.3 适配器图像预算算出 `NaN`。
+- **清单与测试依赖**：`engines.dsh` 提升为 `>=0.3.0-rc.2`（不再接受会导入失败的旧运行时），`@deepseek-ai/dsh-*` peer 范围提升为 `>=0.3.0-rc.2`，pi-ai peer 提升为 `^1.9.0`；devDependencies/lockfile 固定到 DSH `0.3.0-rc.2`、pi-ai `1.9.0`、React `19.3.1`。测试同步更新 pi-ai 1.9 目录中已移除的模型 id（`deepseek-v4-flash` → `deepseek-v4.1-flash`、`glm-5.1` → `qwen3.7-plus`）、旧请求 URL 断言、DSH 0.3 SettingsForms 夹具字段，并新增密钥非法字符的 `INVALID_CREDENTIAL` 回归断言。
+- **验证**：插件入口在 DSH `0.3.0-rc.2` 依赖下真实导入成功；真实 `LlmRuntime` / `PiAiAdapter` / SettingsForms 集成、Key 池轮换、模型选择、会话头、客户端渲染全部通过。
 **2026-10-13 补齐每个模型的补全预算，修复会话「上下文 0% / ~0/1M + 400 status code (no body)」永久死锁**：`node --test --test-isolation=none test/*.test.mjs`（进程内运行）→ 143 项，143 通过、0 跳过。
 
 - **症状**：长会话运行到一定程度后，输入框上方的上下文表突然显示 `0%` / `~0 / 1M`，紧接着**该会话之后的所有请求都失败**，错误只有一句 `400 status code (no body)`；手动 `/compact` 能救回来，但 subagent / teammate 会话没有 `/compact` 入口，一旦中招就永久卡死（本机实测：`17667c02` teammate 会话 turn2/step143 死后，Lead 发消息开 turn3 又在 step1 被同一个 400 打死，此后无解）。

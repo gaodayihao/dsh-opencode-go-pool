@@ -48,7 +48,7 @@ test('a request with no usable id gets the stable per-process id', () => {
 test('withSessionId copies instead of mutating, and never copies needlessly', () => {
   const frozen = Object.freeze({
     provider: 'opencode-go',
-    model: 'deepseek-v4-flash',
+    model: 'deepseek-v4.1-flash',
     messages: Object.freeze([]),
   })
   const patched = withSessionId(frozen, 'session-1')
@@ -145,7 +145,7 @@ test('a session-less auxiliary request reaches the provider with a session id', 
 
   const options = {
     provider: 'opencode-go',
-    model: 'deepseek-v4-flash',
+    model: 'deepseek-v4.1-flash',
     messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
   }
   await drain(llms.adapter.stream(options))
@@ -168,14 +168,14 @@ test('the harness id wins and rides the auxiliary call that follows it', async (
 
   const loopRequest = {
     provider: 'opencode-go',
-    model: 'deepseek-v4-flash',
+    model: 'deepseek-v4.1-flash',
     messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
     sessionId: 'session-main',
   }
   await drain(llms.adapter.stream(loopRequest))
   await drain(llms.adapter.stream({
     provider: 'opencode-go',
-    model: 'deepseek-v4-flash',
+    model: 'deepseek-v4.1-flash',
     messages: [{ role: 'user', content: [{ type: 'text', text: 'review' }] }],
   }))
 
@@ -196,7 +196,7 @@ test('a deep-frozen auxiliary request is copied, never mutated', async (t) => {
   // whole options object, so assigning sessionId in place would throw.
   const frozen = Object.freeze({
     provider: 'opencode-go',
-    model: 'deepseek-v4-flash',
+    model: 'deepseek-v4.1-flash',
     system: 'REVIEW_POLICY',
     messages: Object.freeze([Object.freeze({
       role: 'user',
@@ -225,10 +225,10 @@ function headerMap(headers) {
 
 /** A minimal OpenAI-compatible SSE completion, enough for pi-ai to finish. */
 const SSE_BODY = [
-  'data: {"id":"chatcmpl-test","object":"chat.completion.chunk","created":0,"model":"deepseek-v4-flash",'
+  'data: {"id":"chatcmpl-test","object":"chat.completion.chunk","created":0,"model":"deepseek-v4.1-flash",'
     + '"choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":null}]}',
   '',
-  'data: {"id":"chatcmpl-test","object":"chat.completion.chunk","created":0,"model":"deepseek-v4-flash",'
+  'data: {"id":"chatcmpl-test","object":"chat.completion.chunk","created":0,"model":"deepseek-v4.1-flash",'
     + '"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],'
     + '"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}',
   '',
@@ -255,18 +255,18 @@ test('the wire request carries x-opencode-session, from the harness id and witho
     // 1. The harness's own loop request: its id must reach the wire verbatim.
     await drain(llms.adapter.stream({
       provider: 'opencode-go',
-      model: 'deepseek-v4-flash',
+      model: 'deepseek-v4.1-flash',
       messages,
       sessionId: 'session-wire',
     }))
     // 2. The auxiliary shape (no sessionId), which is what 400'd before.
-    await drain(llms.adapter.stream({ provider: 'opencode-go', model: 'deepseek-v4-flash', messages }))
+    await drain(llms.adapter.stream({ provider: 'opencode-go', model: 'deepseek-v4.1-flash', messages }))
   } finally {
     globalThis.fetch = previousFetch
   }
 
   assert.equal(calls.length, 2, 'one provider request per stream')
-  for (const call of calls) assert.match(call.url, /opencode\.ai\/zen\/go/)
+  for (const call of calls) assert.match(call.url, /opencode\.ai\/(?:zen|inference)\/go/)
   assert.equal(calls[0].headers[OPENCODE_SESSION_HEADER], 'session-wire')
   assert.equal(calls[1].headers[OPENCODE_SESSION_HEADER], 'session-wire',
     'the auxiliary request rides the conversation it belongs to')
